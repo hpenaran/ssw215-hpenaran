@@ -18,6 +18,7 @@ const githubDraftPanel = document.querySelector('#github-draft-panel');
 const githubDraftContent = document.querySelector('#github-draft-content');
 const githubFeedbackInput = document.querySelector('#github-feedback');
 const githubRefineButton = document.querySelector('#github-refine-btn');
+const githubRefineBlindButton = document.querySelector('#github-refine-blind-btn');
 const githubApproveButton = document.querySelector('#github-approve-btn');
 let githubSessionId = null;
 
@@ -283,6 +284,41 @@ if (githubRefineButton && githubFeedbackInput) {
       githubImportStatus.textContent = 'Could not refine draft. Please try again.';
     } finally {
       githubRefineButton.disabled = false;
+    }
+  });
+}
+
+if (githubRefineBlindButton && githubFeedbackInput) {
+  githubRefineBlindButton.addEventListener('click', async () => {
+    if (!githubSessionId) {
+      githubImportStatus.textContent = 'Fetch a draft first.';
+      return;
+    }
+
+    githubRefineBlindButton.disabled = true;
+    try {
+      const response = await fetch('/api/projects/git-refine-blind', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          session_id: githubSessionId,
+          feedback: githubFeedbackInput.value,
+        }),
+      });
+      if (!response.ok) {
+        githubImportStatus.textContent = `Could not refine draft without history (HTTP ${response.status}).`;
+        return;
+      }
+
+      const draft = await response.json();
+      githubFeedbackInput.value = '';
+      githubImportStatus.textContent = 'Draft updated without history.';
+      renderGithubDraft(draft);
+    } catch (error) {
+      console.error('Unable to refine GitHub draft without history:', error);
+      githubImportStatus.textContent = 'Could not refine draft without history. Please try again.';
+    } finally {
+      githubRefineBlindButton.disabled = false;
     }
   });
 }
