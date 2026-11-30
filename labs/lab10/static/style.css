@@ -204,6 +204,37 @@ img {
   font: inherit;
 }
 
+.github-import {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.draft-panel {
+  width: min(100%, 36rem);
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: var(--panel-bg);
+  color: var(--panel-text);
+  border: 0.0625rem solid var(--border);
+  border-radius: 0.375rem;
+}
+
+.draft-panel h3,
+.draft-panel h4,
+.draft-panel p {
+  margin-top: 0;
+}
+
+.draft-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
 .create-project-status {
   min-height: 1.5rem;
   margin: 0;

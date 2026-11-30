@@ -9,6 +9,17 @@ const smartCreateForm = document.querySelector('#smart-create-form');
 const smartNotesInput = document.querySelector('#smart-notes');
 const smartCreateButton = document.querySelector('#smart-create-btn');
 const smartCreateStatus = document.querySelector('#smart-create-status');
+const githubImportForm = document.querySelector('#github-import-form');
+const repoOwnerInput = document.querySelector('#repo-owner');
+const repoNameInput = document.querySelector('#repo-name');
+const githubFetchButton = document.querySelector('#github-fetch-btn');
+const githubImportStatus = document.querySelector('#github-import-status');
+const githubDraftPanel = document.querySelector('#github-draft-panel');
+const githubDraftContent = document.querySelector('#github-draft-content');
+const githubFeedbackInput = document.querySelector('#github-feedback');
+const githubRefineButton = document.querySelector('#github-refine-btn');
+const githubApproveButton = document.querySelector('#github-approve-btn');
+let githubSessionId = null;
 
 function updateProjectList() {
   const query = filterInput.value.trim().toLowerCase();
@@ -71,6 +82,11 @@ function createProjectCard(project) {
   card.append(title, description);
   if (technologies.textContent) {
     card.append(technologies);
+  }
+  if (project.difficulty) {
+    const difficulty = document.createElement('p');
+    difficulty.textContent = `Difficulty: ${project.difficulty}`;
+    card.append(difficulty);
   }
   card.append(author);
   if (project.likes > 10) {
@@ -179,6 +195,128 @@ if (smartCreateForm && smartCreateButton && smartNotesInput && projectList) {
       smartCreateStatus.textContent = 'Could not create project. Please try again.';
     } finally {
       smartCreateButton.disabled = false;
+    }
+  });
+}
+
+function renderGithubDraft(draft) {
+  githubDraftContent.replaceChildren();
+
+  const title = document.createElement('h4');
+  title.className = 'draft-title';
+  title.textContent = draft.title;
+
+  const summary = document.createElement('p');
+  summary.textContent = draft.summary;
+
+  const technologies = document.createElement('p');
+  technologies.textContent = `Technologies: ${(draft.technologies || []).join(', ')}`;
+
+  const difficulty = document.createElement('p');
+  difficulty.textContent = `Difficulty: ${draft.difficulty}`;
+
+  githubDraftContent.append(title, summary, technologies, difficulty);
+  githubDraftPanel.classList.remove('hidden');
+}
+
+if (githubImportForm && repoOwnerInput && repoNameInput && githubFetchButton) {
+  githubImportForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    githubFetchButton.disabled = true;
+    githubImportStatus.textContent = '';
+
+    try {
+      const response = await fetch('/api/projects/git-start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          owner: repoOwnerInput.value,
+          repo: repoNameInput.value,
+        }),
+      });
+      if (!response.ok) {
+        githubImportStatus.textContent = `Could not fetch draft (HTTP ${response.status}).`;
+        return;
+      }
+
+      const result = await response.json();
+      githubSessionId = result.session_id;
+      githubImportStatus.textContent = 'Draft fetched.';
+      renderGithubDraft(result.draft);
+    } catch (error) {
+      console.error('Unable to fetch GitHub draft:', error);
+      githubImportStatus.textContent = 'Could not fetch draft. Please try again.';
+    } finally {
+      githubFetchButton.disabled = false;
+    }
+  });
+}
+
+if (githubRefineButton && githubFeedbackInput) {
+  githubRefineButton.addEventListener('click', async () => {
+    if (!githubSessionId) {
+      githubImportStatus.textContent = 'Fetch a draft first.';
+      return;
+    }
+
+    githubRefineButton.disabled = true;
+    try {
+      const response = await fetch('/api/projects/git-refine', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          session_id: githubSessionId,
+          feedback: githubFeedbackInput.value,
+        }),
+      });
+      if (!response.ok) {
+        githubImportStatus.textContent = `Could not refine draft (HTTP ${response.status}).`;
+        return;
+      }
+
+      const draft = await response.json();
+      githubFeedbackInput.value = '';
+      githubImportStatus.textContent = 'Draft updated.';
+      renderGithubDraft(draft);
+    } catch (error) {
+      console.error('Unable to refine GitHub draft:', error);
+      githubImportStatus.textContent = 'Could not refine draft. Please try again.';
+    } finally {
+      githubRefineButton.disabled = false;
+    }
+  });
+}
+
+if (githubApproveButton && projectList) {
+  githubApproveButton.addEventListener('click', async () => {
+    if (!githubSessionId) {
+      githubImportStatus.textContent = 'Fetch a draft first.';
+      return;
+    }
+
+    githubApproveButton.disabled = true;
+    try {
+      const response = await fetch('/api/projects/git-commit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: githubSessionId }),
+      });
+      if (!response.ok) {
+        githubImportStatus.textContent = `Could not approve draft (HTTP ${response.status}).`;
+        return;
+      }
+
+      const project = await response.json();
+      projectList.append(createProjectCard(project));
+      githubSessionId = null;
+      githubDraftPanel.classList.add('hidden');
+      githubImportStatus.textContent = 'Draft approved and saved.';
+      updateProjectList();
+    } catch (error) {
+      console.error('Unable to approve GitHub draft:', error);
+      githubImportStatus.textContent = 'Could not approve draft. Please try again.';
+    } finally {
+      githubApproveButton.disabled = false;
     }
   });
 }
