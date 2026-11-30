@@ -12,6 +12,7 @@ from ai_service import (
     extract_project_details,
     start_github_draft,
     refine_github_draft,
+    refine_github_draft_blind,
     draft_sessions,
 )
 from github_service import (
@@ -197,6 +198,31 @@ def refine_github_project():
 
     try:
         draft = refine_github_draft(session_id, feedback.strip())
+    except ProjectExtractionRefused:
+        return jsonify({"error": "The project draft was refused"}), 422
+    except ProjectExtractionUnavailable:
+        return jsonify({"error": "The AI provider is unavailable"}), 503
+
+    if draft is None:
+        return jsonify({"error": "Draft session not found"}), 404
+
+    return jsonify(draft.model_dump()), 200
+
+
+@app.post("/api/projects/git-refine-blind")
+def refine_github_project_blind():
+    data = request.get_json(silent=True)
+    session_id = data.get("session_id") if isinstance(data, dict) else None
+    feedback = data.get("feedback") if isinstance(data, dict) else None
+    if not isinstance(session_id, str) or not session_id:
+        return jsonify({"error": "A session_id is required"}), 400
+    if session_id not in draft_sessions:
+        return jsonify({"error": "Draft session not found"}), 404
+    if not isinstance(feedback, str) or not feedback.strip():
+        return jsonify({"error": "Feedback is required"}), 400
+
+    try:
+        draft = refine_github_draft_blind(session_id, feedback.strip())
     except ProjectExtractionRefused:
         return jsonify({"error": "The project draft was refused"}), 422
     except ProjectExtractionUnavailable:

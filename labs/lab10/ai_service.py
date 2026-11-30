@@ -136,3 +136,10 @@ def refine_github_draft(session_id: str, feedback: str) -> Optional[GitHubDraft]
     session["draft"] = draft
     session["history"] = history
     return draft
+
+
+def refine_github_draft_blind(session_id: str, feedback: str) -> Optional[GitHubDraft]:
+    if session_id not in draft_sessions:
+        return None
+
+    return _parse_github_draft([{"role": "user", "content": feedback}])
