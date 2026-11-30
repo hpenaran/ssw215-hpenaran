@@ -46,6 +46,26 @@
           <p class="create-project-status" id="smart-create-status" role="status" aria-live="polite"></p>
         </form>
 
+        <form class="github-import" id="github-import-form">
+          <label class="filter-label" for="repo-owner">Repository owner</label>
+          <input id="repo-owner" class="filter-input" type="text" />
+          <label class="filter-label" for="repo-name">Repository name</label>
+          <input id="repo-name" class="filter-input" type="text" />
+          <button class="button" id="github-fetch-btn" type="submit">Fetch draft</button>
+          <p class="create-project-status" id="github-import-status" role="status" aria-live="polite"></p>
+        </form>
+
+        <section class="draft-panel hidden" id="github-draft-panel" aria-labelledby="github-draft-title">
+          <h3 id="github-draft-title">GitHub draft</h3>
+          <div id="github-draft-content"></div>
+          <label class="filter-label" for="github-feedback">Feedback</label>
+          <textarea id="github-feedback" class="smart-notes" rows="4"></textarea>
+          <div class="draft-actions">
+            <button class="button" id="github-refine-btn" type="button">Send feedback</button>
+            <button class="button" id="github-approve-btn" type="button">Approve and save</button>
+          </div>
+        </section>
+
         <form class="project-create" id="project-create-form">
           <label class="filter-label" for="new-title">New project title</label>
           <input id="new-title" class="filter-input" type="text" />
@@ -64,6 +84,9 @@
             {% endif %}
             {% if project.technologies %}
               <p>Technologies: {{ project.technologies }}</p>
+            {% endif %}
+            {% if project.difficulty %}
+              <p>Difficulty: {{ project.difficulty }}</p>
             {% endif %}
             <p>Author: {{ project.author.name }}</p>
             {% if project.likes > 10 %}
