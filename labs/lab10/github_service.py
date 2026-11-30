@@ -10,7 +10,6 @@ load_dotenv(Path(__file__).resolve().parent / ".env")
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
 README_LIMIT = 4000
 
-
 class GitHubRepositoryNotFound(Exception):
     pass
 
@@ -25,7 +24,7 @@ class GitHubReadmeTooShort(Exception):
 
 def fetch_repository_readme(owner: str, repo: str) -> str:
     headers = {
-        "Accept": "application/vnd.github.raw+json",
+        "Accept": "application/vnd.github+json",
         "User-Agent": "lab10-portfolio",
     }
     if GITHUB_TOKEN:
@@ -42,7 +41,10 @@ def fetch_repository_readme(owner: str, repo: str) -> str:
     if not response.ok:
         raise GitHubReadmeUnavailable("GitHub could not return the README.")
 
-    if "json" in response.headers.get("Content-Type", ""):
+    content_type = response.headers.get("Content-Type", "")
+    if "application/vnd.github.raw" in content_type:
+        text = response.text
+    elif "json" in content_type:
         try:
             readme_data = response.json()
             encoded = readme_data.get("content")
