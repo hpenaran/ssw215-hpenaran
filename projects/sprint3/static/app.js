@@ -16,8 +16,11 @@ const displayPolishedButton = document.querySelector('[data-display-polished]');
 const updateStatus = document.querySelector('[data-update-status]');
 const activityCalendar = document.querySelector('[data-activity-calendar]');
 const activityDetail = document.querySelector('[data-activity-detail]');
+const polishButton = updateForm.querySelector('[data-polish-submit]');
 
-let currentPolishedUpdate = '';
+let currentPolishedUpdate = null;
+let currentRoughUpdate = '';
+let currentPolishedProjectId = null;
 let projectsCache = [];
 let updatesCache = new Map();
 
@@ -491,6 +494,52 @@ function reportError(error, statusElement, fallback) {
   }
 }
 
+function renderPolishedReview(update) {
+  polishedOutput.replaceChildren();
+
+  const title = document.createElement('h4');
+  title.className = 'review-title';
+  title.textContent = update.title;
+
+  const description = document.createElement('p');
+  description.className = 'review-description';
+  description.textContent = update.polished_update;
+
+  const pointsHeading = document.createElement('h4');
+  pointsHeading.className = 'review-title';
+  pointsHeading.textContent = 'Key points';
+
+  const points = document.createElement('ul');
+  points.className = 'review-keypoints';
+  update.key_points.forEach((point) => {
+    const item = document.createElement('li');
+    item.textContent = point;
+    points.appendChild(item);
+  });
+
+  polishedOutput.append(title, description, pointsHeading, points);
+}
+
+function clearPolishedReview() {
+  currentPolishedUpdate = null;
+  currentRoughUpdate = '';
+  currentPolishedProjectId = null;
+  savePolishedButton.disabled = true;
+  displayPolishedButton.disabled = true;
+  polishedOutput.textContent = 'Choose a project and add a rough update to begin.';
+}
+
+function invalidatePolishedReview() {
+  if (!currentPolishedUpdate) {
+    return;
+  }
+  clearPolishedReview();
+  updateStatus.textContent = 'The project or rough update changed. Polish it again to review the new version.';
+}
+
+updateForm.elements.rough_update.addEventListener('input', invalidatePolishedReview);
+projectSelect.addEventListener('change', invalidatePolishedReview);
+
 projectForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!projectForm.reportValidity()) {
@@ -680,21 +729,49 @@ updateForm.addEventListener('submit', async (event) => {
     updateStatus.textContent = 'Select a project and enter a rough update.';
     return;
   }
+  clearPolishedReview();
+  polishButton.disabled = true;
+  polishButton.textContent = 'Polishing...';
+  polishedOutput.setAttribute('aria-busy', 'true');
+  polishedOutput.textContent = 'AI is processing your update...';
+  updateStatus.textContent = 'AI is processing your update...';
   try {
     const response = await fetch(`/api/projects/${projectId}/updates/polish`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ rough_update: roughUpdate }),
     });
-    const result = await response.json();
+    const result = await response.json().catch(() => ({}));
     if (!response.ok) {
       throw new Error(result.error || `Unable to polish the update (HTTP ${response.status}).`);
     }
-    currentPolishedUpdate = result.polished_update || '';
-    polishedOutput.textContent = currentPolishedUpdate;
-    updateStatus.textContent = 'Polished update ready to review.';
+    if (
+      typeof result.title !== 'string'
+      || typeof result.polished_update !== 'string'
+      || !Array.isArray(result.key_points)
+      || result.key_points.length === 0
+      || !result.key_points.every((point) => typeof point === 'string')
+    ) {
+      throw new Error('The AI returned an unusable update. Please try again.');
+    }
+    const currentRoughUpdateValue = updateForm.elements.rough_update.value.trim();
+    if (Number(projectSelect.value) !== projectId || currentRoughUpdateValue !== roughUpdate) {
+      throw new Error('The project or rough update changed while polishing. Review it and try again.');
+    }
+    currentPolishedUpdate = result;
+    currentRoughUpdate = roughUpdate;
+    currentPolishedProjectId = projectId;
+    renderPolishedReview(currentPolishedUpdate);
+    savePolishedButton.disabled = false;
+    displayPolishedButton.disabled = false;
+    updateStatus.textContent = 'Polished update ready to review. It has not been saved.';
   } catch (error) {
     reportError(error, updateStatus, 'Unable to polish the update.');
+    polishedOutput.textContent = 'No update was generated. Your rough update is still available to edit or retry.';
+  } finally {
+    polishButton.disabled = false;
+    polishButton.textContent = 'Polish Update';
+    polishedOutput.removeAttribute('aria-busy');
   }
 });
 
@@ -705,23 +782,34 @@ savePolishedButton.addEventListener('click', async () => {
     updateStatus.textContent = 'Polish an update before saving it.';
     return;
   }
+  if (projectId !== currentPolishedProjectId || roughUpdate !== currentRoughUpdate) {
+    invalidatePolishedReview();
+    return;
+  }
+  savePolishedButton.disabled = true;
+  displayPolishedButton.disabled = true;
+  updateStatus.textContent = 'Saving the update you reviewed...';
   try {
     const response = await fetch(`/api/projects/${projectId}/updates`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ rough_update: roughUpdate, polished_update: currentPolishedUpdate }),
+      body: JSON.stringify({
+        rough_update: roughUpdate,
+        polished_update: currentPolishedUpdate.polished_update,
+      }),
     });
-    const result = await response.json();
+    const result = await response.json().catch(() => ({}));
     if (!response.ok) {
       throw new Error(result.error || `Update could not be saved (HTTP ${response.status}).`);
     }
     updateForm.reset();
-    currentPolishedUpdate = '';
-    polishedOutput.textContent = 'Choose a project and add a rough update to begin.';
+    clearPolishedReview();
     updateStatus.textContent = 'Update saved successfully.';
     await Promise.all([loadProjects(), loadActivity()]);
   } catch (error) {
     reportError(error, updateStatus, 'Update could not be saved.');
+    savePolishedButton.disabled = false;
+    displayPolishedButton.disabled = false;
   }
 });
 
@@ -730,7 +818,7 @@ displayPolishedButton.addEventListener('click', () => {
     updateStatus.textContent = 'There is no polished update to display yet.';
     return;
   }
-  polishedOutput.textContent = currentPolishedUpdate;
+  renderPolishedReview(currentPolishedUpdate);
   updateStatus.textContent = 'Polished update displayed.';
 });
 

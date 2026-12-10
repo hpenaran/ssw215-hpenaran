@@ -6,12 +6,20 @@ from pathlib import Path
 from uuid import uuid4
 from urllib.parse import urlparse
 
+from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request
 from werkzeug.utils import secure_filename
+
+from backend.services.ai_service import (
+    AIConfigurationError,
+    AIProcessingError,
+    polish_project_update,
+)
 
 app = Flask(__name__)
 
 BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env")
 DATA_DIR = BASE_DIR / "data"
 INSTANCE_DIR = BASE_DIR / "instance"
 DATABASE_PATH = INSTANCE_DIR / "portfolio.db"
@@ -577,31 +585,18 @@ def validate_update_payload(payload):
 
     rough_update = clean_required_string(payload.get("rough_update"), "Rough update")
     polished_update = payload.get("polished_update")
-    if polished_update is not None:
-        if not isinstance(polished_update, str):
-            raise ValueError("Polished update must be text when provided.")
-        polished_update = polished_update.strip()
-        if not polished_update:
-            raise ValueError("Polished update cannot be empty.")
+    if not isinstance(polished_update, str) or not polished_update.strip():
+        raise ValueError("Polished update is required.")
+    polished_update = polished_update.strip()
+    if len(rough_update) > 5000:
+        raise ValueError("Rough update must be 5000 characters or fewer.")
+    if len(polished_update) > 1000:
+        raise ValueError("Polished update must be 1000 characters or fewer.")
 
     return {
         "rough_update": rough_update,
         "polished_update": polished_update,
     }
-
-
-def polish_update_text(rough_update):
-    cleaned = " ".join(rough_update.split())
-    if not cleaned:
-        raise ValueError("Rough update is required.")
-
-    sentence = cleaned[0].upper() + cleaned[1:]
-    if not sentence.endswith("."):
-        sentence += "."
-
-    return (
-        f"{sentence} I am now tightening the details, validating the experience, and preparing the next step for the project."
-    )
 
 
 @app.route("/")
@@ -750,7 +745,7 @@ def create_update(project_id):
     update = create_update_record(
         project_id,
         validated["rough_update"],
-        validated["polished_update"] or polish_update_text(validated["rough_update"]),
+        validated["polished_update"],
     )
     return jsonify(update), 201
 
@@ -806,17 +801,30 @@ def polish_update(project_id):
     if project_by_id(project_id) is None:
         return jsonify({"error": "Project not found."}), 404
 
-    payload = form_or_json_payload()
+    if not request.is_json:
+        return jsonify({"error": "Request body must be valid JSON."}), 400
+
+    payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
+        return jsonify({"error": "Request body must be a JSON object."}), 400
+
+    rough_update = payload.get("rough_update")
+    if not isinstance(rough_update, str):
+        return jsonify({"error": "Rough update must be a string."}), 400
+    rough_update = rough_update.strip()
+    if not rough_update:
         return jsonify({"error": "Rough update is required."}), 400
+    if len(rough_update) > 5000:
+        return jsonify({"error": "Rough update must be 5000 characters or fewer."}), 400
 
     try:
-        rough_update = clean_required_string(payload.get("rough_update"), "Rough update")
-    except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
+        polished = polish_project_update(rough_update)
+    except AIConfigurationError as exc:
+        return jsonify({"error": str(exc)}), 503
+    except AIProcessingError as exc:
+        return jsonify({"error": str(exc)}), 502
 
-    polished = polish_update_text(rough_update)
-    return jsonify({"polished_update": polished}), 200
+    return jsonify(polished.model_dump()), 200
 
 
 @app.errorhandler(404)

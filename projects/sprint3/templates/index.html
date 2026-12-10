@@ -127,23 +127,24 @@
 
               <label class="field">
                 <span>Rough Update</span>
-                <textarea name="rough_update" rows="5" placeholder="I finished the dashboard layout and started connecting the data flow." data-required="true"></textarea>
+                <textarea name="rough_update" rows="5" maxlength="5000" placeholder="I finished the dashboard layout and started connecting the data flow." data-required="true"></textarea>
               </label>
 
               <div class="button-row">
-                <button class="button primary-button" type="submit">Polish Update</button>
+                <button class="button primary-button" type="submit" data-polish-submit>Polish Update</button>
               </div>
             </form>
 
             <div class="review-panel" data-review-panel>
               <h3 class="panel-title">Review Polished Update</h3>
-              <p class="review-output" data-polished-output>
+              <p>Generated content is only a preview. It is not saved until you confirm.</p>
+              <div class="review-output" data-polished-output aria-live="polite">
                 Choose a project and add a rough update to begin.
-              </p>
+              </div>
 
               <div class="button-row review-actions">
-                <button class="button secondary-button" type="button" data-save-polished>Save Polished Update</button>
-                <button class="button secondary-button" type="button" data-display-polished>Display Update</button>
+                <button class="button secondary-button" type="button" data-save-polished disabled>Confirm &amp; Save Update</button>
+                <button class="button secondary-button" type="button" data-display-polished disabled>Display Update</button>
               </div>
               <p class="form-status" data-update-status aria-live="polite"></p>
             </div>

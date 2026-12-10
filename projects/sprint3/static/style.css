@@ -332,6 +332,21 @@ select {
   padding: 0.9rem 1rem;
 }
 
+.review-title {
+  margin: 0 0 0.4rem;
+  color: var(--text);
+}
+
+.review-description {
+  margin: 0 0 0.9rem;
+  white-space: pre-wrap;
+}
+
+.review-keypoints {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
 .projects {
   padding-top: 0.25rem;
 }
