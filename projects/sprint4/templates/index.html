@@ -11,6 +11,7 @@
     <header class="site-header">
       <nav class="site-nav" aria-label="Main navigation">
         <a class="nav-link" href="#projects">Projects</a>
+        <button class="nav-link nav-button" type="button">Resume</button>
         <a class="nav-link" href="https://github.com/hpenaran" target="_blank" rel="noopener noreferrer">GitHub</a>
       </nav>
 
@@ -19,11 +20,11 @@
         <div class="hero-copy">
           <h1 class="hero-title" id="hero-title">Henry Penaranda</h1>
           <p class="subtitle">2/4 Software Engineer</p>
-          <p class="bio">I am dedicated to learning and becoming an expert in my field. I love turning big ideas into reality.</p>
-          <form class="hero-actions" action="#projects" method="get">
-            <button class="button primary-button" type="submit">See My Projects</button>
-            <button class="button secondary-button" type="button" disabled>Contact Me (Coming Soon)</button>
-          </form>
+          <p class="bio">I am dedicated to learning and becoming an expert in my field. I love turning big ideas into reality. I am located in Wayne, NJ and Hoboken, NJ.</p>
+          <div class="hero-actions">
+            <a class="button primary-button" href="#projects">See My Projects</a>
+            <a class="button secondary-button" href="https://outlook.office.com/mail/deeplink/compose?to=hpenaran%40stevens.edu" target="_blank" rel="noopener noreferrer">Contact Me</a>
+          </div>
         </div>
       </section>
     </header>
@@ -154,14 +155,14 @@
 
       <section id="projects" class="projects" aria-labelledby="projects-title">
         <h2 class="section-title" id="projects-title">Current Projects</h2>
+        <section class="featured-spotlight" data-featured-spotlight aria-label="Featured project" hidden></section>
+        <div class="project-list" data-project-list></div>
         <section class="activity-panel" aria-labelledby="activity-title">
           <h3 class="panel-title" id="activity-title">Project Activity</h3>
           <p class="activity-description">Monthly activity from saved project updates. Darker days have more updates.</p>
           <div class="activity-calendar" data-activity-calendar aria-label="Project update activity calendar"></div>
           <p class="activity-detail" data-activity-detail aria-live="polite">Select a day to see its update count.</p>
         </section>
-        <section class="featured-spotlight" data-featured-spotlight aria-label="Featured project" hidden></section>
-        <div class="project-list" data-project-list></div>
       </section>
     </main>
 

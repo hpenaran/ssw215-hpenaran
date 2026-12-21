@@ -74,6 +74,15 @@ select {
   text-underline-offset: 0.2rem;
   text-decoration-thickness: 0.08rem;
   font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.nav-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: default;
 }
 
 .hero {
@@ -135,6 +144,7 @@ select {
   padding: 0.8rem 1.35rem;
   font-weight: 700;
   cursor: pointer;
+  text-decoration: none;
   transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 

@@ -371,12 +371,12 @@ async function loadActivity() {
   const activity = await response.json();
   const counts = new Map(activity.map((entry) => [entry.date, entry.count]));
   const today = new Date();
-  const firstMonth = new Date(Date.UTC(today.getFullYear(), today.getMonth() - 11, 1));
+  const firstMonth = new Date(Date.UTC(today.getFullYear(), today.getMonth() - 2, 1));
   activityCalendar.replaceChildren();
   activityDetail.textContent = 'Select a day to see its update count.';
   const weekdays = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
-  for (let monthOffset = 0; monthOffset < 12; monthOffset += 1) {
+  for (let monthOffset = 0; monthOffset < 3; monthOffset += 1) {
     const monthDate = new Date(Date.UTC(
       firstMonth.getUTCFullYear(),
       firstMonth.getUTCMonth() + monthOffset,
