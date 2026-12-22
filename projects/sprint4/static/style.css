@@ -107,6 +107,7 @@ select {
 }
 
 .hero-copy {
+  flex: 1 1 32rem;
   max-width: 38rem;
 }
 
@@ -128,6 +129,45 @@ select {
   color: var(--text-soft);
   font-size: 1.05rem;
   overflow-wrap: anywhere;
+}
+
+.profile-details {
+  display: grid;
+  flex: 0 1 16rem;
+  grid-template-columns: 1fr;
+  gap: 0.65rem;
+  align-self: center;
+  margin: 0;
+}
+
+.profile-detail {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+  padding: 0.65rem 0.8rem;
+  background: #dcecff;
+  border: 0.0625rem solid #9fc7ea;
+  border-radius: 0.55rem;
+  color: var(--text-soft);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.profile-detail-label {
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.profile-phone {
+  width: fit-content;
+  color: var(--primary-dark);
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration-thickness: 0.08rem;
+  text-underline-offset: 0.15rem;
 }
 
 .hero-actions,
@@ -734,6 +774,21 @@ select {
   text-underline-offset: 0.2rem;
 }
 
+@media (max-width: 60rem) {
+  .hero {
+    flex-wrap: wrap;
+  }
+
+  .hero-copy {
+    flex-basis: calc(100% - 13rem);
+  }
+
+  .profile-details {
+    flex-basis: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 47.9375rem) {
   .site-header {
     padding-top: 1rem;
@@ -758,6 +813,11 @@ select {
 
   .hero-copy {
     max-width: 100%;
+  }
+
+  .profile-details {
+    width: min(100%, 22rem);
+    grid-template-columns: 1fr;
   }
 
   .hero-actions,
